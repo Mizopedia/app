@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskEarn — Задания и Бонусы</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --card: #171a23;
+            --accent: #3b82f6;
+            --text: #ffffff;
+            --sub: #94a3b8;
+            --green: #22c55e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 80px; }
+        
+        .header {
+            background: linear-gradient(145deg, #1e2433, #141720);
+            border-radius: 18px;
+            padding: 22px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 1px solid #262c3d;
+        }
+        .greeting { font-size: 14px; color: var(--sub); margin-bottom: 6px; }
+        .bal-label { font-size: 12px; text-transform: uppercase; color: var(--sub); letter-spacing: 1px; }
+        .bal-val { font-size: 38px; font-weight: 800; color: var(--green); margin-top: 4px; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+        .title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border: 1px solid #232836;
+        }
+        .card h4 { font-size: 15px; margin-bottom: 4px; }
+        .card span { font-size: 13px; color: var(--green); font-weight: 600; }
+
+        .btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn:disabled { background: #262c3d; color: var(--sub); }
+
+        .box {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 16px;
+            border: 1px solid #232836;
+            margin-bottom: 12px;
+        }
+        .box p { font-size: 14px; color: var(--sub); line-height: 1.5; margin-bottom: 12px; }
+
+        .nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: #13161f;
+            display: flex;
+            justify-content: space-around;
+            padding: 14px 0;
+            border-top: 1px solid #232836;
+        }
+        .nav button { background: none; border: none; color: var(--sub); font-size: 14px; font-weight: 600; }
+        .nav button.active { color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="greeting" id="user-name">Привет, Участник!</div>
+        <div class="bal-label">Ваш баланс</div>
+        <div class="bal-val"><span id="balance">0.00</span> ₽</div>
+    </div>
+
+    <!-- Вкладка 1: Задания -->
+    <div id="tab-tasks" class="section active">
+        <div class="title">Задания от партнёров</div>
+        
+        <div class="card">
+            <div>
+                <h4>Подписка на канал спонсора</h4>
+                <span>+ 5.00 ₽</span>
+            </div>
+            <button class="btn" id="task1" onclick="doTask('task1', 5, 'https://t.me')">Выполнить</button>
+        </div>
+
+        <div class="card">
+            <div>
+                <h4>Перейти по партнёрской ссылке</h4>
+                <span>+ 7.00 ₽</span>
+            </div>
+            <button class="btn" id="task2" onclick="doTask('task2', 7, 'https://t.me')">Перейти</button>
+        </div>
+
+        <div class="card">
+            <div>
+                <h4>Ежедневный бонус</h4>
+                <span>+ 2.00 ₽</span>
+            </div>
+            <button class="btn" id="task3" onclick="doTask('task3', 2, null)">Забрать</button>
+        </div>
+    </div>
+
+    <!-- Вкладка 2: Друзья -->
+    <div id="tab-friends" class="section">
+        <div class="title">Реферальная программа</div>
+        <div class="box">
+            <p>Приглашайте друзей по ссылке ниже и получайте <strong>5.00 ₽</strong> за каждого приглашённого пользователя.</p>
+            <button class="btn" style="width: 100%;" onclick="copyRef()">Скопировать мою ссылку</button>
+        </div>
+    </div>
+
+    <!-- Вкладка 3: Вывод -->
+    <div id="tab-withdraw" class="section">
+        <div class="title">Обмен и вывод</div>
+        <div class="box">
+            <p>Минимальная сумма вывода: <strong>50.00 ₽</strong> (выплата в Telegram Stars или на карту/СБП после проверки модератором).</p>
+            <button class="btn" style="width: 100%;" onclick="withdraw()">Заказать выплату</button>
+        </div>
+    </div>
+
+    <div class="nav">
+        <button class="active" onclick="openTab('tasks', this)">Задания</button>
+        <button onclick="openTab('friends', this)">Друзья</button>
+        <button onclick="openTab('withdraw', this)">Вывод</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // ВПИШИТЕ СЮДА ЮЗЕРНЕЙМ ВАШЕГО БОТА БЕЗ @
+        const BOT_USERNAME = "Cushupping_bot";
+
+        if (tg.initDataUnsafe?.user?.first_name) {
+            document.getElementById('user-name').innerText = `Привет, ${tg.initDataUnsafe.user.first_name}!`;
+        }
+
+        let balance = parseFloat(localStorage.getItem('user_balance')) || 0;
+        let doneTasks = JSON.parse(localStorage.getItem('done_tasks')) || [];
+
+        function updateUI() {
+            document.getElementById('balance').innerText = balance.toFixed(2);
+            doneTasks.forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerText = 'Готово';
+                }
+            });
+        }
+        updateUI();
+
+        function openTab(name, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            el.classList.add('active');
+        }
+
+        function doTask(id, reward, url) {
+            if (doneTasks.includes(id)) return;
+            if (url) tg.openTelegramLink(url);
+
+            balance += reward;
+            doneTasks.push(id);
+            localStorage.setItem('user_balance', balance);
+            localStorage.setItem('done_tasks', JSON.stringify(doneTasks));
+            updateUI();
+            tg.HapticFeedback.notificationOccurred('success');
+        }
+
+        function copyRef() {
+            const uid = tg.initDataUnsafe?.user?.id || '0';
+            const refLink = `https://t.me{BOT_USERNAME}?start=${uid}`;
+            navigator.clipboard.writeText(refLink);
+            tg.showAlert('Ссылка скопирована:\n' + refLink);
+        }
+
+        function withdraw() {
+            if (balance < 50) {
+                tg.showAlert(`Недостаточно средств! Нужно минимум 50.00 ₽, у вас: ${balance.toFixed(2)} ₽.`);
+                return;
+            }
+            tg.sendData(JSON.stringify({ action: "withdraw", amount: balance.toFixed(2) }));
+            balance = 0;
+            localStorage.setItem('user_balance', 0);
+            updateUI();
+        }
+    </script>
+</body>
+</html>
+
